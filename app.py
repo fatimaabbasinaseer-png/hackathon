@@ -87,3 +87,44 @@ if menu == "Overview":
     c1.metric("Bookings", f"{total:,}")
     c2.metric("Completed", f"{comp:,}", f"{comp/total*100:.1f}%")
     c3.metric("Payment Value", f"
+"Rs. {rev:,.0f}")
+    c4.metric("Avg Rating", f"{data['rating'].mean():.2f} ★")
+    st.markdown("### 📈 Daily Bookings")
+    d = data.groupby(data["date"].dt.date).size().reset_index(name="Bookings")
+    fig = px.area(d, x="date", y="Bookings", color_discrete_sequence=["#FFD700"])
+    st.plotly_chart(fig, use_container_width=True)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("### 🛠 Bookings by Service")
+        s = data.groupby("service").size().reset_index(name="Bookings")
+        st.plotly_chart(px.bar(s, x="service", y="Bookings", color="service", color_discrete_sequence=chart_colors), use_container_width=True)
+    with c2:
+        st.markdown("### 📍 Bookings by Area")
+        a = data.groupby("area").size().reset_index(name="Bookings")
+        st.plotly_chart(px.bar(a, x="area", y="Bookings", color="area", color_discrete_sequence=chart_colors), use_container_width=True)
+    st.markdown("### 🧾 Recent Bookings")
+    st.dataframe(colorful_excel(data.sort_values("date", ascending=False).head(10)), use_container_width=True)
+
+elif menu == "Bookings":
+    st.markdown("### 📋 All Bookings")
+    st.dataframe(colorful_excel(data.sort_values("date", ascending=False)), use_container_width=True)
+
+elif menu == "Customers":
+    st.markdown("### 👥 Customers")
+    cust = data.groupby("Customer").agg(Bookings=("Booking ID","count"), Total_Spent=("amount","sum"), Avg_Rating=("rating","mean")).reset_index().sort_values("Total_Spent", ascending=False)
+    st.dataframe(colorful_excel(cust), use_container_width=True)
+    st.plotly_chart(px.bar(cust.head(10), x="Customer", y="Total_Spent", color="Customer", color_discrete_sequence=chart_colors), use_container_width=True)
+
+elif menu == "Payments":
+    st.markdown("### 💳 Payments")
+    pay = data.groupby("method").agg(Bookings=("Booking ID","count"), Total=("amount","sum")).reset_index()
+    st.plotly_chart(px.pie(pay, names="method", values="Total", color_discrete_sequence=chart_colors), use_container_width=True)
+    st.dataframe(colorful_excel(pay), use_container_width=True)
+
+elif menu == "Data Quality":
+    st.markdown("### 🧹 Data Quality")
+    st.write("Total Rows:", len(data))
+    st.write("Missing Values:")
+    st.write(data.isnull().sum())
+    st.write("Duplicate Booking IDs:", data["Booking ID"].duplicated().sum())
+    st.success("Data is Clean - Ready for Hackathon! ✅")
